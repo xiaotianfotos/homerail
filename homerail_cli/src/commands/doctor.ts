@@ -87,6 +87,7 @@ const CLAUDE_SDK_COMPATIBLE_PROVIDER_IDS = new Set([
   "minimax",
   "minimax_cn",
   "aliyun",
+  "bf16",
 ]);
 const KIMI_PROVIDER_IDS = new Set(["kimi", "kimi_cn"]);
 

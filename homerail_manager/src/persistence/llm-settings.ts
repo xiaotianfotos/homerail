@@ -187,6 +187,7 @@ const LEGACY_CLAUDE_SDK_COMPATIBLE_PROVIDER_IDS = [
   "minimax",
   "minimax_cn",
   "aliyun",
+  "bf16",
 ];
 
 export function getDefaultProviders(): ProviderInfo[] {

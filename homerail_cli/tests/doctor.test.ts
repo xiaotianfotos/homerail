@@ -120,6 +120,34 @@ describe("doctor readiness helpers", () => {
     });
   });
 
+  it("accepts a bf16.ai manager agent setting for Claude SDK and DeepSeek Harness", () => {
+    const resp = settings([
+      {
+        id: "bf16-default",
+        provider_id: "bf16",
+        model_name: "deepseek/deepseek-v4.1-flash-uncensored",
+        is_active: true,
+        is_default: true,
+        supports_llm: true,
+        protocol: "openai_compatible",
+        base_url: "https://api.bf16.ai/v1",
+        chat_completions_base_url: "https://api.bf16.ai/v1",
+        anthropic_base_url: "https://api.bf16.ai",
+      },
+    ]);
+
+    expect(managerAgentReadiness({ harness: "claude_agent_sdk" }, resp)).toMatchObject({
+      name: "manager-agent",
+      ok: true,
+      detail: "bf16/deepseek/deepseek-v4.1-flash-uncensored via claude_agent_sdk",
+    });
+    expect(managerAgentReadiness({ harness: "deepseek_harness" }, resp)).toMatchObject({
+      name: "manager-agent",
+      ok: true,
+      detail: "bf16/deepseek/deepseek-v4.1-flash-uncensored via deepseek_harness",
+    });
+  });
+
   it("accepts a Kimi CN setting for the Kimi Code manager agent", () => {
     const resp = settings([
       {

@@ -1998,4 +1998,103 @@ describe("custom LLM providers", () => {
     const updateBody = await updateResponse.json() as { data: { anthropic_base_url?: string } };
     expect(updateBody.data.anthropic_base_url).toBe("http://127.0.0.1:5000/anthropic");
   });
+
+  it("catalogs bf16.ai with OpenAI Chat, Responses, and Anthropic Messages endpoints", async () => {
+    const bf16 = listProviders().find((provider) => provider.id === "bf16");
+    expect(bf16).toMatchObject({
+      id: "bf16",
+      name: "bf16.ai",
+      status: "active",
+      default_model: "deepseek/deepseek-v4.1-flash-uncensored",
+      base_url: "https://api.bf16.ai/v1",
+      chat_completions_base_url: "https://api.bf16.ai/v1",
+      responses_base_url: "https://api.bf16.ai/v1",
+      anthropic_base_url: "https://api.bf16.ai",
+      docs_url: "https://bf16.ai/docs",
+    });
+
+    const apiEndpoint = bf16?.endpoints?.find((endpoint) => endpoint.id === "bf16_api");
+    expect(apiEndpoint).toMatchObject({
+      id: "bf16_api",
+      provider_id: "bf16",
+      plan_type: "api_billing",
+      protocol: "openai_compatible",
+      base_url: "https://api.bf16.ai/v1",
+      chat_completions_base_url: "https://api.bf16.ai/v1",
+      responses_base_url: "https://api.bf16.ai/v1",
+      anthropic_base_url: "https://api.bf16.ai",
+      auth_type: "bearer",
+      key_prefix_hint: "sk-bf16-v1-",
+      default_model: "deepseek/deepseek-v4.1-flash-uncensored",
+      docs_url: "https://bf16.ai/docs",
+    });
+    expect(apiEndpoint?.models.map((candidate) => candidate.id)).toHaveLength(7);
+    expect(apiEndpoint?.models.map((candidate) => candidate.id)).toEqual(expect.arrayContaining([
+      "deepseek/deepseek-v4.1-flash-uncensored",
+      "deepseek/deepseek-v4.1-flash-uncensored-fast",
+      "qwen/qwen4-35b-a3b-uncensored",
+      "zai-org/glm-5.3-flash-uncensored",
+      "zai-org/glm-5.3-uncensored",
+      "moonshotai/kimi-k3.1-pro-uncensored",
+      "bf16/auto",
+    ]));
+    expect(apiEndpoint?.models.find((candidate) => candidate.id === "deepseek/deepseek-v4.1-flash-uncensored"))
+      .toMatchObject({
+        recommended: true,
+        supports_llm: true,
+        supports_image_input: true,
+      });
+    expect(apiEndpoint?.models.find((candidate) => candidate.id === "zai-org/glm-5.3-uncensored"))
+      .toMatchObject({
+        supports_llm: true,
+        supports_image_input: false,
+      });
+
+    const setting = createSetting({
+      provider_id: "bf16",
+      endpoint_id: "bf16_api",
+      model_name: "deepseek/deepseek-v4.1-flash-uncensored",
+      api_key: "sk-bf16-v1-test-key",
+      is_active: true,
+      is_default: true,
+    });
+    expect(resolveClaudeSdkBaseUrlForSetting(setting)).toBe("https://api.bf16.ai");
+    expect(resolveClaudeSdkAuthModeForSetting(setting)).toBe("api_key");
+    expect(resolveCodexResponsesBaseUrlForSetting(setting)).toBe("https://api.bf16.ai/v1");
+    expect(findActiveClaudeSdkCompatibleSetting()?.id).toBe(setting.id);
+    expect(findActiveCodexCompatibleSetting()?.id).toBe(setting.id);
+
+    const port = await listen(server);
+    const providersResponse = await fetch(`http://127.0.0.1:${port}/api/llm/providers`);
+    expect(providersResponse.status).toBe(200);
+    const providersBody = await providersResponse.json() as {
+      data: {
+        providers: Array<{
+          id: string;
+          endpoints?: Array<{ id: string; models: Array<{ id: string }> }>;
+        }>;
+      };
+    };
+    const apiProvider = providersBody.data.providers.find((provider) => provider.id === "bf16");
+    expect(apiProvider?.endpoints?.find((endpoint) => endpoint.id === "bf16_api")?.models.map((item) => item.id))
+      .toContain("deepseek/deepseek-v4.1-flash-uncensored");
+
+    const settingsResponse = await fetch(`http://127.0.0.1:${port}/api/llm/settings?provider_id=bf16`);
+    expect(settingsResponse.status).toBe(200);
+    const settingsBody = await settingsResponse.json() as {
+      data: {
+        settings: Array<{
+          id: string;
+          anthropic_base_url?: string;
+          responses_base_url?: string;
+          supports_codex_responses: boolean;
+        }>;
+      };
+    };
+    expect(settingsBody.data.settings.find((candidate) => candidate.id === setting.id)).toMatchObject({
+      anthropic_base_url: "https://api.bf16.ai",
+      responses_base_url: "https://api.bf16.ai/v1",
+      supports_codex_responses: true,
+    });
+  });
 });

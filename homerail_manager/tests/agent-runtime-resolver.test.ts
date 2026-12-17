@@ -329,6 +329,54 @@ describe("agent runtime resolver", () => {
     });
   });
 
+  it("resolves bf16.ai settings for Claude SDK, Codex Responses, and DeepSeek Harness", () => {
+    const setting = createSetting({
+      provider_id: "bf16",
+      endpoint_id: "bf16_api",
+      model_name: "deepseek/deepseek-v4.1-flash-uncensored",
+      api_key: "sk-bf16-v1-test-key",
+      is_active: true,
+      is_default: true,
+    });
+
+    expect(resolveAgentRuntimeConfig({
+      surface: "dag",
+      settingId: setting.id,
+      agentType: "claude-sdk",
+    })).toMatchObject({
+      provider_name: "bf16",
+      model: "deepseek/deepseek-v4.1-flash-uncensored",
+      base_url: "https://api.bf16.ai",
+      protocol: "anthropic_compatible",
+      anthropic_auth_mode: "api_key",
+      agent_type: "claude-sdk",
+    });
+
+    expect(resolveAgentRuntimeConfig({
+      surface: "manager_agent",
+      settingId: setting.id,
+      harness: "codex_appserver",
+    })).toMatchObject({
+      provider_name: "bf16",
+      model: "deepseek/deepseek-v4.1-flash-uncensored",
+      base_url: "https://api.bf16.ai/v1",
+      protocol: "responses_compatible",
+      agent_type: "codex_appserver",
+    });
+
+    expect(resolveAgentRuntimeConfig({
+      surface: "dag",
+      settingId: setting.id,
+      agentType: "deepseek_harness",
+    })).toMatchObject({
+      provider_name: "bf16",
+      model: "deepseek/deepseek-v4.1-flash-uncensored",
+      base_url: "https://api.bf16.ai/v1",
+      protocol: "openai_compatible",
+      agent_type: "deepseek_harness",
+    });
+  });
+
   it("allows explicit Kimi Code harness with custom settings", () => {
     upsertProvider({
       id: "local-qwen",
